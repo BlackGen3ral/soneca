@@ -70,6 +70,7 @@ public static class SelfTests
             Assert(!internet.CanExecute(shutdown, issued + 30001, 0) && !internet.CanExecute(shutdown, issued - 5001, 0));
             Assert(!internet.CanExecute(shutdown, issued, issued) &&
                 !internet.CanExecute(shutdown with { Signature = new string('0', 64) }, issued, 0));
+            count += TikTokShopDashboardTests.Run();
             Schedule.IntegrationTest(); count++;
             Schedule.IntegrationTest(suspend: true); count++;
             count += PcDeviceTests.Run();

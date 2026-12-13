@@ -249,6 +249,7 @@ public partial class MainWindow : Window
             7 => HouseNav,
             8 => PlanNav,
             9 => DiagnosticsNav,
+            10 => TikTokShopNav,
             _ => HomeNav
         };
         nav.IsChecked = true;
@@ -275,6 +276,7 @@ public partial class MainWindow : Window
         7 => HousePage,
         8 => PlanPanel,
         9 => DiagnosticsPanel,
+        10 => TikTokShopPanel,
         _ => HomePanel
     };
     private void Diagnostics_Click(object sender, RoutedEventArgs e) => Navigate(9);
@@ -282,6 +284,7 @@ public partial class MainWindow : Window
     private void Energy_Click(object sender, RoutedEventArgs e) => Navigate(0);
     private void Cleanup_Click(object sender, RoutedEventArgs e) => Navigate(1);
     private void Names_Click(object sender, RoutedEventArgs e) => Navigate(2);
+    private void TikTokShop_Click(object sender, RoutedEventArgs e) => Navigate(10);
     private void Settings_Click(object sender, RoutedEventArgs e)
     {
         RefreshStartupOption();

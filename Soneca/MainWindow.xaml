@@ -41,6 +41,7 @@
                             <RadioButton x:Name="HouseNav" Style="{StaticResource Navigation}" GroupName="Pages" Content="Minha casa" Tag="&#xEC06;" Click="House_Click"/>
                             <RadioButton x:Name="CleanupNav" Style="{StaticResource Navigation}" GroupName="Pages" Content="Limpeza" Tag="&#xE74D;" Click="Cleanup_Click"/>
                             <RadioButton x:Name="NamesNav" Style="{StaticResource Navigation}" GroupName="Pages" Content="Nomes da pasta" Tag="&#xE8B7;" Click="Names_Click"/>
+                            <RadioButton x:Name="TikTokShopNav" Style="{StaticResource Navigation}" GroupName="Pages" Content="TikTok Shop" Tag="&#xE719;" Click="TikTokShop_Click"/>
                             <TextBlock Text="APLICATIVO" Style="{StaticResource NavigationGroup}" Margin="11,15,0,6"/>
                             <RadioButton x:Name="UpdatesNav" Style="{StaticResource Navigation}" GroupName="Pages" Content="Atualizações" Tag="&#xE895;" Click="UpdatesNav_Click"/>
                             <RadioButton x:Name="SettingsNav" Style="{StaticResource Navigation}" GroupName="Pages" Content="Preferências" Tag="&#xE713;" Click="Settings_Click"/>
@@ -710,6 +711,7 @@
             </ScrollViewer>
             <local:CleanupView x:Name="CleanupPanel" Grid.Column="1" Visibility="Collapsed"/>
             <local:FolderNamesView x:Name="NamesPanel" Grid.Column="1" Visibility="Collapsed"/>
+            <local:TikTokShopView x:Name="TikTokShopPanel" Grid.Column="1" Visibility="Collapsed"/>
 
             <ScrollViewer x:Name="PlanPanel" Grid.Column="1" Visibility="Collapsed" VerticalScrollBarVisibility="Hidden">
                 <StackPanel Margin="30,27,30,26" MaxWidth="940">

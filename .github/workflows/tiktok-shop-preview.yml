@@ -1,0 +1,24 @@
+name: Windows TikTok Shop preview
+on:
+  push:
+    branches: ['pc/tiktok-shop-preview']
+permissions:
+  contents: write
+jobs:
+  preview:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Build and test
+        shell: pwsh
+        run: ./scripts/build.ps1 -Version 1.32.0
+      - name: Publish prerelease
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v1.32.0-preview.1 dist/ArthoAI-Setup.exe dist/SHA256SUMS.txt --target "$env:GITHUB_SHA" --prerelease --latest=false --title 'Artho AI 1.32.0 · Prévia do TikTok Shop' --notes 'Prévia com dados fictícios e filtros por conta e semana. A leitura de pedidos reais ainda depende da aprovação do TikTok Shop. A versão estável continua disponível para atualização automática.'
+          if ($LASTEXITCODE -ne 0) { throw 'Falha ao publicar a prévia.' }

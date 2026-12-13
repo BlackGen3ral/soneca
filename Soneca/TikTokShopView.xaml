@@ -1,0 +1,112 @@
+<UserControl x:Class="Soneca.TikTokShopView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel MaxWidth="1050" Margin="30,24" Grid.IsSharedSizeScope="True">
+            <StackPanel.Resources>
+                <Style x:Key="TikTokMetric" TargetType="Border" BasedOn="{StaticResource InsetPanel}">
+                    <Setter Property="Margin" Value="0,0,10,10"/>
+                    <Setter Property="MinWidth" Value="135"/>
+                </Style>
+                <Style x:Key="TikTokMetricValue" TargetType="TextBlock" BasedOn="{StaticResource InfoValue}">
+                    <Setter Property="FontSize" Value="22"/>
+                    <Setter Property="Margin" Value="0,8,0,0"/>
+                </Style>
+            </StackPanel.Resources>
+
+            <TextBlock Text="TikTok Shop" Style="{StaticResource PageTitle}"/>
+            <TextBlock Margin="0,8,0,22" Style="{StaticResource BodyCopy}"
+                       Text="Pedidos e comissões das suas contas de afiliado."/>
+
+            <Border Style="{StaticResource Panel}" Margin="0,0,0,16">
+                <StackPanel>
+                    <TextBlock Text="Aguardando aprovação do TikTok Shop" Style="{StaticResource SectionTitle}"/>
+                    <TextBlock Margin="0,8,0,14" Style="{StaticResource BodyCopy}"
+                               Text="Após a liberação da API, autorize cada conta de criador para consultar seus pedidos."/>
+                    <TextBlock x:Name="CallbackStatus" Style="{StaticResource BodyCopy}"
+                               AutomationProperties.LiveSetting="Polite"/>
+                    <WrapPanel>
+                        <Button Content="Abrir Partner Center" Click="PartnerCenter_Click" Margin="0,0,10,8"/>
+                        <Button x:Name="CheckButton" Content="Verificar URL de autorização" Click="Check_Click" Margin="0,0,10,8"/>
+                        <Button x:Name="PreviewButton" Content="Ver demonstração" Click="Preview_Click" Margin="0,0,10,8"/>
+                    </WrapPanel>
+                </StackPanel>
+            </Border>
+
+            <Border x:Name="Preview" Style="{StaticResource Panel}" Visibility="Collapsed">
+                <StackPanel>
+                    <TextBlock Text="Demonstração · dados fictícios" Foreground="{StaticResource Accent}"
+                               Style="{StaticResource SectionTitle}"/>
+                    <WrapPanel Margin="0,14,0,12">
+                        <StackPanel Margin="0,0,12,8" Width="220">
+                            <TextBlock Text="Período" Style="{StaticResource BodyCopy}" Margin="0,0,0,4"/>
+                            <ComboBox x:Name="WeekFilter" AutomationProperties.Name="Período"
+                                      DisplayMemberPath="Label" SelectionChanged="Filter_Changed"/>
+                        </StackPanel>
+                        <StackPanel Margin="0,0,0,8" Width="200">
+                            <TextBlock Text="Conta" Style="{StaticResource BodyCopy}" Margin="0,0,0,4"/>
+                            <ComboBox x:Name="AccountFilter" AutomationProperties.Name="Conta de afiliado"
+                                      DisplayMemberPath="Label" SelectionChanged="Filter_Changed"/>
+                        </StackPanel>
+                    </WrapPanel>
+                    <WrapPanel Margin="0,0,0,14">
+                        <Border Style="{StaticResource TikTokMetric}">
+                            <StackPanel>
+                                <TextBlock Text="Pedidos criados" Style="{StaticResource BodyCopy}"/>
+                                <TextBlock x:Name="OrdersTotal" Style="{StaticResource TikTokMetricValue}"/>
+                            </StackPanel>
+                        </Border>
+                        <Border Style="{StaticResource TikTokMetric}">
+                            <StackPanel>
+                                <TextBlock Text="Vendas válidas" Style="{StaticResource BodyCopy}"/>
+                                <TextBlock x:Name="SalesTotal" Style="{StaticResource TikTokMetricValue}"/>
+                            </StackPanel>
+                        </Border>
+                        <Border Style="{StaticResource TikTokMetric}">
+                            <StackPanel>
+                                <TextBlock Text="Comissão estimada" Style="{StaticResource BodyCopy}"/>
+                                <TextBlock x:Name="EstimatedTotal" Style="{StaticResource TikTokMetricValue}"/>
+                            </StackPanel>
+                        </Border>
+                        <Border Style="{StaticResource TikTokMetric}">
+                            <StackPanel>
+                                <TextBlock Text="Comissão liquidada" Style="{StaticResource BodyCopy}"/>
+                                <TextBlock x:Name="SettledTotal" Style="{StaticResource TikTokMetricValue}"/>
+                            </StackPanel>
+                        </Border>
+                    </WrapPanel>
+
+                    <TextBlock Text="Pedidos do período" Style="{StaticResource SectionTitle}" Margin="0,0,0,10"/>
+                    <TextBlock x:Name="EmptyOrders" Text="Nenhum pedido no período." Style="{StaticResource BodyCopy}"
+                               Visibility="Collapsed" AutomationProperties.LiveSetting="Polite"/>
+                    <ItemsControl x:Name="OrderList" AutomationProperties.Name="Pedidos do período">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Style="{StaticResource InsetPanel}" Margin="0,0,0,8">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto" SharedSizeGroup="OrderStatus"/>
+                                            <ColumnDefinition Width="Auto" SharedSizeGroup="OrderValue"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Margin="0,0,12,0">
+                                            <TextBlock Text="{Binding Account}" Style="{StaticResource InfoValue}"/>
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock Text="{Binding OrderId}" Foreground="{StaticResource Muted}"/>
+                                                <TextBlock Text="{Binding Day}" Foreground="{StaticResource Muted}" Margin="10,0,0,0"/>
+                                            </StackPanel>
+                                        </StackPanel>
+                                        <TextBlock Grid.Column="1" VerticalAlignment="Center" Margin="0,0,12,0"
+                                                   Text="{Binding Status}" Style="{StaticResource BodyCopy}"/>
+                                        <TextBlock Grid.Column="2" VerticalAlignment="Center" HorizontalAlignment="Right"
+                                                   Text="{Binding Sales}" Style="{StaticResource InfoValue}"/>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>
