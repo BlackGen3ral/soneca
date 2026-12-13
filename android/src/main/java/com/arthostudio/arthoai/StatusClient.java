@@ -19,7 +19,11 @@ final class StatusClient {
     static final class OldPairingProtocol extends java.io.IOException { }
 
     static JSONObject readStatus(Pairing pairing) throws Exception {
-        return request(pairing, "GET", "/v1/status");
+        return readStatus(pairing, false);
+    }
+
+    static JSONObject readStatus(Pairing pairing, boolean diagnostics) throws Exception {
+        return request(pairing, "GET", "/v1/status", null, diagnostics && pairing.durable);
     }
 
     static JSONObject request(Pairing pairing, String method, String path) throws Exception {
@@ -67,7 +71,12 @@ final class StatusClient {
     }
 
     private static JSONObject request(Pairing pairing, String method, String path, String proposal) throws Exception {
+        return request(pairing, method, path, proposal, false);
+    }
+
+    private static JSONObject request(Pairing pairing, String method, String path, String proposal, boolean diagnostics) throws Exception {
         HttpsURLConnection connection = open(pairing, method, path);
+        if (diagnostics) connection.setRequestProperty("X-Artho-Diagnostics", "1");
         if (proposal != null) connection.setRequestProperty("X-Artho-Pair-Key", proposal);
         if ("/v1/status".equals(path) || ("GET".equals(method) && "/v1/devices".equals(path))) {
             connection.setConnectTimeout(1600);
@@ -92,7 +101,7 @@ final class StatusClient {
                 byte[] buffer = new byte[1024];
                 int count;
                 while ((count = input.read(buffer)) != -1) {
-                    if (bytes.size() + count > 8192) throw new java.io.IOException("Resposta muito grande");
+                    if (bytes.size() + count > (diagnostics ? 32768 : 8192)) throw new java.io.IOException("Resposta muito grande");
                     bytes.write(buffer, 0, count);
                 }
                 JSONObject result = new JSONObject(new String(bytes.toByteArray(), StandardCharsets.UTF_8));

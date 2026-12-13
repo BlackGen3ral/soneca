@@ -1,5 +1,9 @@
 # Artho AI para Android
 
+## Diagnóstico do PC
+
+Com o Artho AI 1.31.0 ou mais recente no Windows e o celular pareado na mesma rede, abra **Início → Ver diagnóstico completo**. Os gráficos mostram até 60 segundos de amostras enquanto a tela está aberta. A primeira leitura de CPU e das taxas de transferência depende de uma segunda amostra. Temperatura, uso da GPU e VRAM dependem dos sensores do driver NVIDIA. O painel recebe os nomes dos processos com maior uso de CPU e RAM, sem caminhos ou argumentos.
+
 ## Parear com o Windows
 
 No Artho AI para Windows, abra **Celular → Gerar QR Code**. Com os dois aparelhos na mesma rede local, abra **Conectar ao PC → Escanear QR Code** no Android. A partir do Windows 1.11.0 e do Android 0.8.0, um novo pareamento fica salvo e é retomado quando o app do PC voltar a abrir no mesmo endereço da rede, inclusive após atualizações. Instalações antigas da ponte ainda oferecem conexão temporária pelo botão **Usar código da ponte antiga**.

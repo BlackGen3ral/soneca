@@ -15,7 +15,7 @@ final class GlassBackdrop extends Drawable {
     @Override protected void onBoundsChange(Rect bounds) {
         paint.setShader(new LinearGradient(bounds.left, bounds.top, bounds.right,
                 Math.max(bounds.bottom, bounds.top + 1),
-                0xff102229, MainActivity.BACKGROUND, Shader.TileMode.CLAMP));
+                0xff142b40, MainActivity.BACKGROUND, Shader.TileMode.CLAMP));
     }
 
     @Override public void draw(Canvas canvas) { canvas.drawRect(getBounds(), paint); }

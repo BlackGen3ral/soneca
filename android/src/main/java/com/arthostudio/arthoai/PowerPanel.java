@@ -457,6 +457,7 @@ final class PowerPanel {
                 owner.spaced(7));
         fields.addView(correction, owner.spaced(7));
         ScrollView scroll = new ScrollView(owner);
+        scroll.setVerticalScrollBarEnabled(false);
         scroll.addView(fields);
         AlertDialog dialog = new AlertDialog.Builder(owner).setTitle(title).setView(scroll)
                 .setNegativeButton("Cancelar", null).setPositiveButton("Salvar", null).create();
@@ -595,7 +596,7 @@ final class PowerPanel {
     private LinearLayout section(String title) {
         LinearLayout group = owner.card();
         TextView heading = label(title, 18, MainActivity.INK);
-        heading.setAccessibilityHeading(true);
+        if (android.os.Build.VERSION.SDK_INT >= 28) heading.setAccessibilityHeading(true);
         group.addView(heading);
         page.addView(group, owner.spaced(12));
         return group;

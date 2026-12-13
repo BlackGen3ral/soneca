@@ -80,7 +80,7 @@ final class DevicesPanel {
         cards.addView(card);
         TextView title = text(name);
         title.setTextSize(17);
-        title.setAccessibilityHeading(true);
+        if (android.os.Build.VERSION.SDK_INT >= 28) title.setAccessibilityHeading(true);
         title.setPadding(0, 0, 0, dp(4));
         card.addView(title);
         String last = "ainda não respondeu";
@@ -247,6 +247,7 @@ final class DevicesPanel {
     private ViewGroup scroll(LinearLayout view) {
         view.setPadding(dp(22), dp(8), dp(22), dp(8));
         ScrollView scroll = new ScrollView(owner);
+        scroll.setVerticalScrollBarEnabled(false);
         scroll.addView(view);
         return scroll;
     }

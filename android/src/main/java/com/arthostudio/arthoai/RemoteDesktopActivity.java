@@ -86,7 +86,7 @@ public final class RemoteDesktopActivity extends Activity {
         title.setTextSize(20);
         title.setTextColor(TEXT);
         title.setPadding(dp(12), 0, 0, 0);
-        title.setAccessibilityHeading(true);
+        if (android.os.Build.VERSION.SDK_INT >= 28) title.setAccessibilityHeading(true);
         bar.addView(title, new LinearLayout.LayoutParams(0, -2, 1));
         orientation = button("Horizontal");
         orientation.setOnClickListener(view -> setRequestedOrientation(

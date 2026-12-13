@@ -30,7 +30,6 @@ import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
-import android.widget.ProgressBar;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import java.text.DateFormat;
@@ -42,12 +41,12 @@ import javax.net.ssl.SSLHandshakeException;
 import org.json.JSONObject;
 
 public final class MainActivity extends Activity {
-    static final int BACKGROUND = 0xff0b131b;
-    static final int SURFACE = 0xff141f28;
-    static final int BORDER = 0xff3b5161;
+    static final int BACKGROUND = 0xff090f1b;
+    static final int SURFACE = 0xff142134;
+    static final int BORDER = 0xff354c64;
     static final int INK = 0xfff1f6fa;
     static final int MUTED = 0xffb0c2cf;
-    static final int ACCENT = 0xff90e9cf;
+    static final int ACCENT = 0xff80ecca;
     private static final int GREEN = ACCENT;
     private static final int ALERT = 0xffffc0aa;
     private static final Locale BRAZIL = new Locale("pt", "BR");
@@ -72,7 +71,7 @@ public final class MainActivity extends Activity {
     private boolean deviceInitialized;
     private boolean deviceOnline;
     private DevicesPanel devices;
-    private LinearLayout metrics;
+    private DiagnosticsPanel metrics;
     private volatile StatusClient.Pairing pairing;
     private StatusClient.Pairing confirmedPairing, pendingStatus, presenceTarget;
     private boolean visible;
@@ -85,11 +84,6 @@ public final class MainActivity extends Activity {
     private TextView status;
     private TextView computer;
     private TextView detail;
-    private TextView memory;
-    private TextView cpu;
-    private TextView uptime;
-    private TextView network;
-    private ProgressBar memoryBar;
     private Button primary;
     private Button connectionOptions;
     private Button remoteDesktop;
@@ -179,6 +173,7 @@ public final class MainActivity extends Activity {
     @Override protected void onStop() {
         visible = false;
         power.setForeground(false);
+        metrics.reset();
         connectionTimer.removeCallbacks(reconnect);
         super.onStop();
     }
@@ -205,31 +200,7 @@ public final class MainActivity extends Activity {
         page.addView(pageTitle("Visão geral"));
         page.addView(connectionPanel(), spaced(14));
 
-        metrics = column();
-        metrics.setVisibility(View.GONE);
-        TextView section = label("Dados do PC", 17, INK, "sans-serif-medium");
-        section.setAccessibilityHeading(true);
-        metrics.addView(section);
-        LinearLayout readings = column();
-        readings.setPadding(dp(13), 0, dp(13), 0);
-        readings.setBackground(surface(SURFACE, 18, BORDER));
-        metrics.addView(readings, spaced(8));
-        memory = information(readings, "Memória em uso");
-        memoryBar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
-        memoryBar.setMax(100);
-        memoryBar.setProgressTintList(ColorStateList.valueOf(ACCENT));
-        memoryBar.setProgressBackgroundTintList(ColorStateList.valueOf(BORDER));
-        memoryBar.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        memoryBar.setVisibility(View.GONE);
-        LinearLayout.LayoutParams bar = new LinearLayout.LayoutParams(-1, dp(4));
-        bar.bottomMargin = dp(11);
-        readings.addView(memoryBar, bar);
-        readings.addView(divider());
-        cpu = information(readings, "Processador");
-        readings.addView(divider());
-        uptime = information(readings, "Tempo ligado");
-        readings.addView(divider());
-        network = information(readings, "Rede do PC");
+        metrics = new DiagnosticsPanel(this);
         page.addView(metrics, spaced(17));
         page.addView(houseCard(), spaced(16));
         return page;
@@ -246,7 +217,7 @@ public final class MainActivity extends Activity {
         LinearLayout copy = column();
         layout.addView(copy, new LinearLayout.LayoutParams(0, -2, 1.2f));
         TextView title = label("Minha casa", 24, INK, "sans-serif-medium");
-        title.setAccessibilityHeading(true);
+        if (android.os.Build.VERSION.SDK_INT >= 28) title.setAccessibilityHeading(true);
         copy.addView(title);
         copy.addView(label("Explore a maquete em 3D.", 13, MUTED, "sans-serif"), spaced(3));
         Button open = button("Abrir maquete", true);
@@ -301,7 +272,7 @@ public final class MainActivity extends Activity {
 
     private View navigation() {
         LinearLayout nav = row();
-        nav.setBackground(surface(0xff101a23, 20, BORDER));
+        nav.setBackground(surface(0xff0d1725, 20, BORDER));
         nav.setPadding(dp(4), dp(4), dp(4), dp(4));
         String[] labels = {"Início", "PCs", "Energia", "Atualizar", "Casa"};
         for (int index = 0; index < tabs.length; index++) {
@@ -339,8 +310,10 @@ public final class MainActivity extends Activity {
             tabs[index].setSelected(selected);
             styleTab(tabs[index], index, selected);
         }
+        if (previous == 0 && selectedTab != 0) metrics.pause();
         if (selectedTab == 1) updateDevices();
         if (selectedTab == 2) power.refreshLocal();
+        if (visible && selectedTab == 0 && previous != 0 && pairing != null) requestStatus(false);
         boolean showingHouse = selectedTab == HOUSE_TAB;
         scroll.setVisibility(showingHouse ? View.GONE : View.VISIBLE);
         house.show(showingHouse);
@@ -366,14 +339,14 @@ public final class MainActivity extends Activity {
         tab.setCompoundDrawablesWithIntrinsicBounds(null, icon, null, null);
         tab.setTextColor(tint);
         tab.setBackground(new RippleDrawable(ColorStateList.valueOf(0x3290e9cf),
-                surface(selected ? 0xff1b393d : Color.TRANSPARENT, 11, selected ? 0xff356361 : 0), surface(Color.WHITE, 12, 0)));
+                surface(selected ? 0xff153b42 : Color.TRANSPARENT, 11, selected ? 0xff356361 : 0), surface(Color.WHITE, 12, 0)));
     }
 
     private View header() {
         LinearLayout header = row();
         header.setGravity(Gravity.CENTER_VERTICAL);
         header.setPadding(dp(18), dp(11), dp(18), dp(10));
-        header.setBackgroundColor(0xff101a23);
+        header.setBackgroundColor(0xff0d1725);
         ImageView mark = new ImageView(this);
         mark.setImageResource(R.drawable.artho_mark);
         mark.setScaleType(ImageView.ScaleType.FIT_CENTER);
@@ -438,7 +411,7 @@ public final class MainActivity extends Activity {
         status.setBackground(surface(0xff1c323b, 9, BORDER));
         panel.addView(status, new LinearLayout.LayoutParams(-2, -2));
         computer = label("Conecte seu PC", 24, INK, "sans-serif-medium");
-        computer.setAccessibilityHeading(true);
+        if (android.os.Build.VERSION.SDK_INT >= 28) computer.setAccessibilityHeading(true);
         panel.addView(computer, spaced(8));
         detail = label("No Windows, abra Celular e gere um QR Code.", 15, MUTED, "sans-serif");
         panel.addView(detail, spaced(5));
@@ -458,11 +431,16 @@ public final class MainActivity extends Activity {
         remoteDesktop.setVisibility(View.GONE);
         remoteDesktop.setOnClickListener(view -> startActivity(new Intent(this, RemoteDesktopActivity.class)));
         panel.addView(remoteDesktop, spaced(12));
-        panel.addView(primary, spaced(8));
+
         connectionOptions = button("Trocar conexão", false);
         connectionOptions.setOnClickListener(view -> showPairing());
         connectionOptions.setVisibility(View.GONE);
-        panel.addView(connectionOptions, spaced(6));
+        LinearLayout actions = row();
+        actions.addView(primary, new LinearLayout.LayoutParams(0, -2, 1));
+        LinearLayout.LayoutParams second = new LinearLayout.LayoutParams(0, -2, 1);
+        second.leftMargin = dp(7);
+        actions.addView(connectionOptions, second);
+        panel.addView(actions, spaced(8));
         return panel;
     }
 
@@ -471,6 +449,7 @@ public final class MainActivity extends Activity {
         Dialog dialog = new Dialog(this);
         dialog.getWindow().setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
         ScrollView scroll = new ScrollView(this);
+        scroll.setVerticalScrollBarEnabled(false);
         LinearLayout form = column();
         form.setPadding(dp(22), dp(22), dp(22), dp(18));
         form.setBackground(surface(SURFACE, 24, BORDER));
@@ -478,7 +457,7 @@ public final class MainActivity extends Activity {
         dialog.setContentView(scroll);
 
         TextView title = label(pairing == null ? "Conectar ao PC" : "Gerenciar conexão", 24, INK, "sans-serif-medium");
-        title.setAccessibilityHeading(true);
+        if (android.os.Build.VERSION.SDK_INT >= 28) title.setAccessibilityHeading(true);
         form.addView(title);
         form.addView(label("Na mesma rede Wi-Fi, abra Artho AI → Celular → Gerar QR Code no PC.", 15, MUTED, "sans-serif"), spaced(8));
         Button scan = button("Escanear QR Code", true);
@@ -583,9 +562,11 @@ public final class MainActivity extends Activity {
     private void requestStatus(boolean showProgress) {
         if (pairing == null || pendingStatus == pairing) return;
         StatusClient.Pairing target = pairing;
+        boolean diagnostics = selectedTab == 0;
         boolean useLegacy = legacyLink;
         boolean needsConfirmation = confirmedPairing != target;
         if (presenceTarget != target) {
+            metrics.reset();
             presenceTarget = target;
             lastPcReply = 0;
             missedStatus = 0;
@@ -608,7 +589,7 @@ public final class MainActivity extends Activity {
             try {
                 StatusClient.Pairing link = target;
                 if (!target.durable && !useLegacy) link = establishLink(target);
-                JSONObject result = StatusClient.readStatus(link);
+                JSONObject result = StatusClient.readStatus(link, diagnostics);
                 if (needsConfirmation && link.durable && pairing == target)
                     PairingVault.accept(getApplicationContext(), link);
                 StatusClient.Pairing connected = link;
@@ -620,9 +601,9 @@ public final class MainActivity extends Activity {
                     missedStatus = 0;
                     lastPcReply = System.currentTimeMillis();
                     showPresence("●  PC ligado", "PC ligado", GREEN);
-                    render(result);
+                    render(result, diagnostics);
                     if (selectedTab == 1 && devices != null) devices.refreshIfDue(SystemClock.elapsedRealtime());
-                    reconnectAfter(2500);
+                    reconnectAfter(selectedTab == 0 ? (diagnostics ? 2000 : 50) : 2500);
                 });
             } catch (SecurityException error) {
                 if (pairing != target) return;
@@ -656,6 +637,7 @@ public final class MainActivity extends Activity {
                     missedStatus++;
                     if (online && missedStatus < 2 && lastPcReply != 0 &&
                             System.currentTimeMillis() - lastPcReply < 7000) {
+                        metrics.pause();
                         restoreActions();
                         reconnectAfter(800);
                         return;
@@ -696,22 +678,8 @@ public final class MainActivity extends Activity {
         if (visible && pairing != null) requestStatus(false);
     }
 
-    private void render(JSONObject result) {
-        metrics.setVisibility(View.VISIBLE);
-        double total = result.optDouble("totalMemoryGb", 0);
-        double used = result.optDouble("memoryInUseGb", -1);
-        memoryBar.setVisibility(total > 0 && used >= 0 ? View.VISIBLE : View.GONE);
-        if (memoryBar.getVisibility() == View.VISIBLE) {
-            memoryBar.setProgress((int) Math.round(100 * Math.min(1, used / total)));
-            memory.setText(String.format(BRAZIL, "%.1f / %.1f GB", used, total));
-        } else memory.setText("Indisponível");
-        int count = result.optInt("processorCount", 0);
-        cpu.setText(count > 0 ? count + " lógicos" : "Indisponível");
-        long hours = result.optLong("uptimeHours", -1);
-        String elapsed = hours >= 24 ? (hours / 24) + " d " + (hours % 24) + " h" : hours + " h";
-        uptime.setText(hours < 0 ? "Indisponível" : elapsed);
-        network.setText(!result.has("networkAvailable") ? "Indisponível"
-                : result.optBoolean("networkAvailable") ? "Interface ativa" : "Sem interface ativa");
+    private void render(JSONObject result, boolean diagnostics) {
+        if (visible && diagnostics && selectedTab == 0) metrics.render(result);
         computer.setText(result.optString("name", "Computador Windows"));
         String version = result.optString("windowsVersion", "").replace("Microsoft Windows NT ", "");
         detail.setText("Windows " + version);
@@ -753,20 +721,19 @@ public final class MainActivity extends Activity {
         setStatus(title, color);
         computer.setText(pairing != null && pairing.durable ? "Pareamento salvo" : "Nenhum PC conectado");
         detail.setText(message);
-        for (TextView metric : new TextView[] { memory, cpu, uptime, network }) metric.setText("—");
-        memoryBar.setVisibility(View.GONE);
-        metrics.setVisibility(View.GONE);
+        metrics.reset();
         restoreActions();
     }
 
     private void setStatus(String text, int color) {
+        status.setVisibility(online && text.startsWith("Conectado") ? View.GONE : View.VISIBLE);
         status.setText(text);
         status.setTextColor(color);
     }
 
     private void restoreActions() {
         pendingStatus = null;
-        primary.setText(pairing == null ? "Conectar ao PC" : "Atualizar dados");
+        primary.setText(pairing == null ? "Conectar ao PC" : "Atualizar");
         primary.setEnabled(true);
         boolean showRemote = online && pairing != null && pairing.durable;
         boolean showWake = !online && WakeSchedules.target(this) != null;
@@ -787,17 +754,6 @@ public final class MainActivity extends Activity {
         runOnUiThread(() -> {
             if (!isFinishing() && !isDestroyed()) action.run();
         });
-    }
-
-    private TextView information(LinearLayout list, String title) {
-        LinearLayout item = row();
-        item.setGravity(Gravity.CENTER_VERTICAL);
-        item.setPadding(0, dp(11), 0, dp(11));
-        item.addView(label(title, 14, MUTED, "sans-serif"), new LinearLayout.LayoutParams(0, -2, 1f));
-        TextView result = label("—", 14, INK, "sans-serif-medium");
-        item.addView(result);
-        list.addView(item);
-        return result;
     }
 
     View divider() {
@@ -833,7 +789,7 @@ public final class MainActivity extends Activity {
     TextView pageTitle(String text) {
         TextView title = label(text, 33, INK, "sans-serif-medium");
         title.setLetterSpacing(-.022f);
-        title.setAccessibilityHeading(true);
+        if (android.os.Build.VERSION.SDK_INT >= 28) title.setAccessibilityHeading(true);
         return title;
     }
 
@@ -846,7 +802,7 @@ public final class MainActivity extends Activity {
 
     GradientDrawable highlightSurface() {
         GradientDrawable fill = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                new int[]{0xff203d45, 0xff192d39, SURFACE});
+                new int[]{0xff17434a, 0xff173147, SURFACE});
         fill.setCornerRadius(dp(18));
         fill.setStroke(dp(1), BORDER);
         return fill;
