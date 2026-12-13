@@ -19,7 +19,7 @@ internal sealed class PcRoutineWindow : Window
         ResizeMode = ResizeMode.NoResize;
         Background = (Brush)FindResource("Canvas");
         var body = new StackPanel { Margin = new Thickness(23) };
-        Content = new ScrollViewer { Content = body, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+        Content = new ScrollViewer { Content = body, VerticalScrollBarVisibility = ScrollBarVisibility.Hidden };
         body.Children.Add(new TextBlock { Text = pc.Name, Style = (Style)FindResource("PageTitle") });
         body.Children.Add(new TextBlock
         {

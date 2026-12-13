@@ -15,7 +15,17 @@ public partial class CleanupView : UserControl
         public bool CanClean => IncludesBin || Eligible.Any();
     }
 
-    private sealed record PreviewRow(string Name, string Size);
+    private sealed class PreviewRow(CleanupKind kind, string root, CleanFile file)
+    {
+        public CleanupKind Kind { get; } = kind;
+        public CleanFile File { get; } = file;
+        public string Name { get; } = NameOf(kind) + " · " + Path.GetRelativePath(root, file.Path);
+        public string Size => Cleaner.Size(File.Length);
+        public bool Selected { get; set; } = true;
+    }
+    private const int PageSize = 12;
+    private PreviewRow[] rows = [], filtered = [];
+    private int page;
     public bool Demo { get; set; }
     public bool Busy => operation is not null;
     private CleanupPreview? preview;
@@ -35,6 +45,9 @@ public partial class CleanupView : UserControl
     private void ResetPreview()
     {
         preview = null;
+        rows = filtered = [];
+        SelectedSize.Text = "";
+        FileSearch.Clear();
         PreviewList.ItemsSource = null;
         Preview.Visibility = Visibility.Collapsed;
         Preview.IsExpanded = false;
@@ -51,10 +64,11 @@ public partial class CleanupView : UserControl
 
     private void UpdateButtons()
     {
+        SafePreset.IsEnabled = Preview.IsEnabled = !Busy;
         TempCheck.IsEnabled = DumpsCheck.IsEnabled = PrefetchCheck.IsEnabled = BinCheck.IsEnabled = !Busy;
         TempAge.IsEnabled = !Busy && TempCheck.IsChecked == true;
         AnalyzeButton.IsEnabled = !Busy && new[] { TempCheck, DumpsCheck, PrefetchCheck, BinCheck }.Any(check => check.IsChecked == true);
-        CleanButton.IsEnabled = !Busy && preview?.CanClean == true;
+        CleanButton.IsEnabled = !Busy && preview != null && (preview.IncludesBin || rows.Any(row => row.Selected));
     }
 
     private CancellationTokenSource Begin()
@@ -123,15 +137,21 @@ public partial class CleanupView : UserControl
             BinInfo? bin = BinCheck.IsChecked == true ? (Demo ? new BinInfo(8, 25000000) : await Task.Run(Cleaner.QueryBin)) : null;
             run.Token.ThrowIfCancellationRequested();
             preview = new CleanupPreview(temp, dumps, prefetch, bin);
+            var files = preview.Eligible.ToArray();
+            rows = await Task.Run(() => files.SelectMany(plan => plan.Files.Select(file =>
+                new PreviewRow(plan.Kind, plan.Root, file))).OrderByDescending(row => row.File.Length).ToArray(), run.Token);
+            run.Token.ThrowIfCancellationRequested();
             ShowPreview(preview);
         }
         catch (OperationCanceledException)
         {
+            ResetPreview();
             SummaryLabel.Text = "Análise interrompida";
             ResultLabel.Text = "Faça uma nova análise para limpar.";
         }
         catch (Exception ex)
         {
+            ResetPreview();
             SummaryLabel.Text = "Análise incompleta";
             ResultLabel.Text = ex.Message;
         }
@@ -164,22 +184,80 @@ public partial class CleanupView : UserControl
         PrefetchLabel.Text = Describe(report.Prefetch);
         BinLabel.Text = report.Bin is { } bin
             ? bin.Error ?? $"{CountLabel(bin.Items, "item", "itens")} · {Cleaner.Size(bin.Bytes)}" : "Não selecionado";
-        var files = report.Eligible.ToArray();
-        long count = files.Sum(plan => (long)plan.Files.Count) + (report.IncludesBin ? report.Bin!.Items : 0);
-        long size = files.Sum(plan => plan.Bytes) + (report.IncludesBin ? report.Bin!.Bytes : 0);
+        Preview.Visibility = rows.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+        Preview.IsExpanded = rows.Length > 0;
+        FilterFiles();
+        UpdateSelection();
+        ResultLabel.Text = Demo ? "Demonstração com arquivos de exemplo." : "";
+    }
+
+    private void Safe_Click(object sender, RoutedEventArgs e)
+    {
+        if (Busy) return;
+        TempCheck.IsChecked = true;
+        DumpsCheck.IsChecked = PrefetchCheck.IsChecked = BinCheck.IsChecked = false;
+        TempAge.SelectedIndex = 1;
+        Scope_Changed(sender, e);
+    }
+
+    private void Filter_Changed(object sender, TextChangedEventArgs e)
+    {
+        if (IsLoaded && preview is not null) FilterFiles();
+    }
+
+    private void FilterFiles()
+    {
+        string query = FileSearch.Text.Trim();
+        filtered = query.Length == 0 ? rows : rows.Where(row => row.Name.Contains(query, StringComparison.OrdinalIgnoreCase)).ToArray();
+        page = 0;
+        ShowPage();
+    }
+
+    private void ShowPage()
+    {
+        PreviewList.ItemsSource = filtered.Skip(page * PageSize).Take(PageSize).ToArray();
+        PreviousFiles.IsEnabled = page > 0;
+        NextFiles.IsEnabled = (page + 1) * PageSize < filtered.Length;
+        PageInfo.Text = filtered.Length == 0 ? "Nenhum resultado" :
+            $"{page * PageSize + 1:N0}–{Math.Min(filtered.Length, (page + 1) * PageSize):N0} de {filtered.Length:N0}";
+    }
+
+    private void Next_Click(object sender, RoutedEventArgs e) { page++; ShowPage(); }
+    private void Previous_Click(object sender, RoutedEventArgs e) { page--; ShowPage(); }
+    private void Include_Click(object sender, RoutedEventArgs e) => SelectFiltered(true);
+    private void Exclude_Click(object sender, RoutedEventArgs e) => SelectFiltered(false);
+    private void File_Click(object sender, RoutedEventArgs e) => UpdateSelection();
+
+    private void SelectFiltered(bool value)
+    {
+        foreach (var row in filtered) row.Selected = value;
+        ShowPage();
+        UpdateSelection();
+    }
+
+    private void UpdateSelection()
+    {
+        if (preview is not { } report) return;
+        int selected = rows.Count(row => row.Selected);
+        long size = rows.Where(row => row.Selected).Sum(row => row.File.Length) + (report.IncludesBin ? report.Bin!.Bytes : 0);
         bool incomplete = new[] { report.Temp, report.Dumps, report.Prefetch }.Any(plan => plan?.Error is not null || plan?.Protected == true)
             || report.Bin?.Error is not null;
-        SummaryLabel.Text = count > 0 ? $"{CountLabel(count, "item", "itens")} na prévia" : "Nenhum item elegível";
-        SummaryDetail.Text = incomplete ? "A prévia inclui apenas as categorias analisadas com sucesso."
-            : count > 0 ? "Revise a prévia antes de confirmar." : "";
+        SummaryLabel.Text = report.CanClean ? $"{selected:N0} de {rows.Length:N0} arquivos" + (report.IncludesBin ? " + Lixeira" : "") : "Nenhum item elegível";
+        SummaryDetail.Text = incomplete ? "Confira as categorias que não puderam ser analisadas."
+            : rows.Length > 0 ? "Desmarque abaixo o que deseja manter." : "";
+        TotalCaption.Text = "Espaço selecionado";
         TotalLabel.Text = Cleaner.Size(size);
-        var entries = files.SelectMany(plan => plan.Files.Select(file => (Plan: plan, File: file)))
-            .OrderByDescending(item => item.File.Length).Take(15)
-            .Select(item => new PreviewRow(NameOf(item.Plan.Kind) + " · " + Path.GetRelativePath(item.Plan.Root, item.File.Path),
-                Cleaner.Size(item.File.Length))).ToArray();
-        PreviewList.ItemsSource = entries;
-        Preview.Visibility = entries.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
-        ResultLabel.Text = Demo ? "Demonstração com arquivos de exemplo." : "";
+        SelectedSize.Text = report.CanClean ? TotalLabel.Text : "";
+        UpdateButtons();
+    }
+
+    private CleanupPreview SelectedPreview(CleanupPreview report)
+    {
+        CleanPlan? Filter(CleanPlan? plan) => plan is null ? null : plan with
+        {
+            Files = rows.Where(row => row.Selected && row.Kind == plan.Kind).Select(row => row.File).ToList()
+        };
+        return new(Filter(report.Temp), Filter(report.Dumps), Filter(report.Prefetch), report.Bin);
     }
 
     private static string NameOf(CleanupKind kind) => kind switch
@@ -202,7 +280,9 @@ public partial class CleanupView : UserControl
 
     private async void Clean_Click(object sender, RoutedEventArgs e)
     {
-        if (preview is not { CanClean: true } report || Busy) return;
+        if (preview is not { CanClean: true } original || Busy) return;
+        var report = SelectedPreview(original);
+        if (!report.CanClean) return;
         var categories = report.Eligible
             .Select(plan => $"• {NameOf(plan.Kind)} · {CountLabel(plan.Files.Count, "arquivo", "arquivos")} ({Cleaner.Size(plan.Bytes)})").ToList();
         if (report.IncludesBin) categories.Add("• Todo o conteúdo da sua Lixeira");

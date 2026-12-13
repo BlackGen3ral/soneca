@@ -73,11 +73,17 @@ Escolha atalhos de tempo, minutos personalizados até 7 dias ou um horário HH:m
 
 Mantenha a sessão conectada. O despertar da suspensão depende do hardware e das configurações do Windows. Horários perdidos não são executados atrasados. Salve seus arquivos: programas abertos podem impedir o desligamento.
 
+### Diagnóstico
+
+Abra **Diagnóstico** na barra lateral ou use **Ctrl+K**. Veja gráficos de até 60 segundos, os processos com maior consumo de CPU e memória, tráfego de rede, leitura e gravação dos discos e espaço nas unidades locais. O painel avisa quando o uso de CPU ou RAM atinge 90% ou uma unidade fica com menos de 10% livre. As leituras de GPU, temperatura e VRAM dependem do driver NVIDIA.
+
+O celular pareado na rede local pode consultar as mesmas leituras em **Início → Ver diagnóstico completo**, mesmo com o Windows na bandeja. Os processos são identificados por nome, sem linha de comando ou caminho. A coleta é feita sob demanda. A primeira leitura de uma taxa depende de duas amostras.
+
 ### Limpeza
 
 1. Selecione as categorias que deseja conferir. Os temporários do usuário com mais de um dia vêm selecionados por padrão.
-2. Clique em **Analisar**. Confira os totais por categoria e expanda a lista para ver até 15 dos maiores arquivos elegíveis.
-3. Clique em **Limpar** e confirme a remoção. O resultado informa quantos arquivos foram removidos ou ignorados. A análise e a limpeza de arquivos locais podem ser interrompidas entre arquivos.
+2. Clique em **Analisar**. Confira os totais e revise a lista por tamanho. Use o filtro por nome, pasta ou categoria e desmarque os arquivos que deseja manter. As seleções persistem entre as páginas e ao mudar o filtro.
+3. Clique em **Revisar e limpar** e confirme a remoção. O resultado informa quantos arquivos foram removidos ou ignorados. A análise e a limpeza de arquivos locais podem ser interrompidas entre arquivos.
 
 - **%temp%** inclui arquivos da pasta temporária do usuário e de suas subpastas. O filtro aceita 1, 7 ou 30 dias ou qualquer idade. A limpeza preserva pastas, links e arquivos em uso, modificados ou substituídos depois da análise.
 - **CrashDumps** inclui apenas arquivos .dmp diretamente na pasta padrão de dumps do usuário. Mantenha esses arquivos se estiver investigando uma falha.

@@ -8,34 +8,36 @@ namespace Soneca;
 public partial class MainWindow
 {
     private readonly DispatcherTimer dashboardTimer = new(DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(2) };
-    private PcPerformanceSampler? dashboardSampler;
+    private bool dashboardActive;
     private bool samplingDashboard;
 
     private void ConfigureDashboard()
     {
         dashboardTimer.Tick += async (_, _) => await SampleDashboardAsync();
         Loaded += (_, _) => UpdateDashboardSampling();
+        DiagnosticsPanel.IsVisibleChanged += (_, _) => UpdateDashboardSampling();
+        IsVisibleChanged += (_, _) => UpdateDashboardSampling();
         HomePanel.IsVisibleChanged += (_, _) => UpdateDashboardSampling();
         DashboardContent.IsEnabledChanged += (_, _) => UpdateDashboardSampling();
         StateChanged += (_, _) => UpdateDashboardSampling();
         Closed += (_, _) =>
         {
             dashboardTimer.Stop();
-            dashboardSampler = null;
+            dashboardActive = false;
         };
     }
 
     private void UpdateDashboardSampling()
     {
-        if (!IsLoaded || !HomePanel.IsVisible || !DashboardContent.IsEnabled || WindowState == WindowState.Minimized)
+        if (!IsLoaded || !IsVisible || (!HomePanel.IsVisible && !DiagnosticsPanel.IsVisible) || !DashboardContent.IsEnabled || WindowState == WindowState.Minimized)
         {
             dashboardTimer.Stop();
-            dashboardSampler = null;
+            dashboardActive = false;
             PerformanceStatus.Text = "Atualização pausada";
             return;
         }
-        if (dashboardSampler is not null) return;
-        dashboardSampler = new PcPerformanceSampler();
+        if (dashboardActive) return;
+        dashboardActive = true;
         PerformanceStatus.Text = "Lendo o estado do PC…";
         dashboardTimer.Start();
         _ = SampleDashboardAsync();
@@ -43,16 +45,19 @@ public partial class MainWindow
 
     private async Task SampleDashboardAsync()
     {
-        if (samplingDashboard || dashboardSampler is not { } sampler) return;
+        if (samplingDashboard || !dashboardActive) return;
         samplingDashboard = true;
         try
         {
-            var reading = await Task.Run(sampler.Read);
-            if (dashboardSampler == sampler) RenderDashboard(reading);
+            var sample = await LiveDiagnostics.Shared.ReadAsync();
+            if (!dashboardActive) return;
+            RenderDashboard(sample.Pc);
+            RenderDiagnostics(sample);
         }
-        catch (System.Net.NetworkInformation.NetworkInformationException)
+        catch (Exception ex)
         {
-            if (dashboardSampler == sampler) PerformanceStatus.Text = "Aguardando nova leitura";
+            System.Diagnostics.Debug.WriteLine(ex);
+            if (dashboardActive) PerformanceStatus.Text = LiveTime.Text = "Aguardando nova leitura";
         }
         finally { samplingDashboard = false; }
     }
@@ -65,7 +70,6 @@ public partial class MainWindow
         UptimeValue.Text = local.Uptime.Days > 0
             ? $"Ligado há {local.Uptime.Days} d {local.Uptime.Hours} h"
             : $"Ligado há {local.Uptime.Hours} h {local.Uptime.Minutes} min";
-        PerformanceStatus.Text = $"Atualizado às {DateTime.Now:HH:mm:ss}";
 
         ProcessorDetails.Text = reading.ProcessorName ?? $"{local.ProcessorCount} processadores lógicos";
         ProcessorDetails.ToolTip = ProcessorDetails.Text;

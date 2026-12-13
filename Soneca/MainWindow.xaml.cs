@@ -248,6 +248,7 @@ public partial class MainWindow : Window
             6 => UpdatesNav,
             7 => HouseNav,
             8 => PlanNav,
+            9 => DiagnosticsNav,
             _ => HomeNav
         };
         nav.IsChecked = true;
@@ -273,8 +274,10 @@ public partial class MainWindow : Window
         6 => UpdatesPanel,
         7 => HousePage,
         8 => PlanPanel,
+        9 => DiagnosticsPanel,
         _ => HomePanel
     };
+    private void Diagnostics_Click(object sender, RoutedEventArgs e) => Navigate(9);
     private void Home_Click(object sender, RoutedEventArgs e) => Navigate(-1);
     private void Energy_Click(object sender, RoutedEventArgs e) => Navigate(0);
     private void Cleanup_Click(object sender, RoutedEventArgs e) => Navigate(1);

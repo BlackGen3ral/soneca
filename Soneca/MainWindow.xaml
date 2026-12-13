@@ -27,11 +27,12 @@
                             </DockPanel>
                         </Button>
                     </StackPanel>
-                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Disabled"
                                   AutomationProperties.Name="Abas do Artho AI">
                         <StackPanel>
                             <TextBlock Text="CONTROLE" Style="{StaticResource NavigationGroup}"/>
                             <RadioButton x:Name="HomeNav" Style="{StaticResource Navigation}" GroupName="Pages" Content="Início" Tag="&#xE80F;" Click="Home_Click" IsChecked="True"/>
+                            <RadioButton x:Name="DiagnosticsNav" Style="{StaticResource Navigation}" GroupName="Pages" Content="Diagnóstico" Tag="&#xE9D9;" Click="Diagnostics_Click"/>
                             <RadioButton x:Name="DevicesNav" Style="{StaticResource Navigation}" GroupName="Pages" Content="Dispositivos" Tag="&#xE7F4;" Click="Devices_Click"/>
                             <RadioButton x:Name="MobileNav" Style="{StaticResource Navigation}" GroupName="Pages" Content="Celular" Tag="&#xE8EA;" Click="Mobile_Click"/>
                             <RadioButton x:Name="EnergyNav" Style="{StaticResource Navigation}" GroupName="Pages" Content="Energia" Tag="&#xE7E8;" Click="Energy_Click"/>
@@ -49,7 +50,141 @@
                 </Grid>
             </Border>
 
-            <ScrollViewer x:Name="HomePanel" Grid.Column="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <ScrollViewer x:Name="DiagnosticsPanel" Grid.Column="1" Visibility="Collapsed" VerticalScrollBarVisibility="Hidden">
+                <StackPanel MaxWidth="1050" Margin="30,24,30,24">
+                    <StackPanel.Resources>
+                        <Style x:Key="Reading" TargetType="TextBlock" BasedOn="{StaticResource InfoValue}">
+                            <Setter Property="FontSize" Value="26"/>
+                            <Setter Property="Margin" Value="0,2,0,4"/>
+                            <Setter Property="Text" Value="—"/>
+                        </Style>
+                        <Style x:Key="SmallPanel" TargetType="Border" BasedOn="{StaticResource Panel}">
+                            <Setter Property="Margin" Value="5,0,5,10"/>
+                            <Setter Property="Padding" Value="16,13"/>
+                        </Style>
+                        <DataTemplate x:Key="AppRow">
+                            <DockPanel Margin="0,8,0,0">
+                                <TextBlock Text="{Binding Value}" DockPanel.Dock="Right" Style="{StaticResource InfoValue}" Margin="8,0,0,0"/>
+                                <TextBlock Text="{Binding Name}" ToolTip="{Binding Name}" Style="{StaticResource BodyCopy}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
+                            </DockPanel>
+                        </DataTemplate>
+                    </StackPanel.Resources>
+                    <DockPanel>
+                        <Border DockPanel.Dock="Right" Background="#183A38" VerticalAlignment="Center" Padding="12,6" CornerRadius="16">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="●  AO VIVO   " Style="{StaticResource Overline}"/>
+                                <TextBlock x:Name="LiveTime" Style="{StaticResource Overline}"/>
+                            </StackPanel>
+                        </Border>
+                        <TextBlock Text="Diagnóstico" Style="{StaticResource PageTitle}"/>
+                    </DockPanel>
+                    <TextBlock x:Name="LiveMachine" Style="{StaticResource BodyCopy}" Margin="0,3,0,16"/>
+                    <Border Style="{StaticResource Panel}" Background="{StaticResource GlassHero}" Padding="16,13">
+                        <DockPanel>
+                            <Button DockPanel.Dock="Right" Content="Abrir limpeza  →" Click="Cleanup_Click" VerticalAlignment="Center" Margin="12,0,0,0"/>
+                            <StackPanel>
+                                <TextBlock x:Name="HealthTitle" Text="Lendo os sensores…" Style="{StaticResource SectionTitle}"/>
+                                <TextBlock x:Name="HealthDetail" Style="{StaticResource BodyCopy}" Margin="0,3,0,0"/>
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+                    <DockPanel Margin="0,17,0,9">
+                        <TextBlock DockPanel.Dock="Right" Text="Últimos 60 s" Style="{StaticResource BodyCopy}" VerticalAlignment="Center"/>
+                        <TextBlock Text="Atividade" Style="{StaticResource SectionTitle}"/>
+                    </DockPanel>
+                    <UniformGrid Columns="2" Margin="-5,0,-5,0">
+                        <Border Style="{StaticResource SmallPanel}">
+                            <StackPanel>
+                                <TextBlock Text="CPU" Style="{StaticResource Overline}" Foreground="#A5D6FF"/>
+                                <DockPanel>
+
+                                    <TextBlock x:Name="LiveCpu" Style="{StaticResource Reading}"/>
+                                </DockPanel>
+                                <local:UsageGraph x:Name="CpuGraph" Stroke="#A5D6FF" Height="44" Margin="0,0,0,7"/>
+                                <TextBlock x:Name="CpuInfo" Style="{StaticResource BodyCopy}" FontSize="13"/>
+
+                            </StackPanel>
+                        </Border>
+                        <Border Style="{StaticResource SmallPanel}">
+                            <StackPanel>
+                                <TextBlock Text="MEMÓRIA RAM" Style="{StaticResource Overline}" Foreground="#85F1CC"/>
+                                <DockPanel>
+
+                                    <TextBlock x:Name="LiveRam" Style="{StaticResource Reading}"/>
+                                </DockPanel>
+                                <local:UsageGraph x:Name="RamGraph" Stroke="#85F1CC" Height="44" Margin="0,0,0,7"/>
+                                <TextBlock x:Name="RamInfo" Style="{StaticResource BodyCopy}" FontSize="13"/>
+
+                            </StackPanel>
+                        </Border>
+                        <Border Style="{StaticResource SmallPanel}">
+                            <StackPanel>
+                                <TextBlock Text="GPU" Style="{StaticResource Overline}" Foreground="#C4ADFF"/>
+                                <DockPanel>
+                                    <TextBlock x:Name="LiveTemp" Style="{StaticResource InfoValue}" DockPanel.Dock="Right" VerticalAlignment="Center" Foreground="#C4ADFF"/>
+                                    <TextBlock x:Name="LiveGpu" Style="{StaticResource Reading}"/>
+                                </DockPanel>
+                                <local:UsageGraph x:Name="GpuGraph" Stroke="#C4ADFF" Height="44" Margin="0,0,0,7"/>
+                                <TextBlock x:Name="GpuInfo" Style="{StaticResource BodyCopy}" FontSize="13"/>
+                                <TextBlock x:Name="VramInfo" Style="{StaticResource BodyCopy}" FontSize="13"/>
+                            </StackPanel>
+                        </Border>
+                        <Border Style="{StaticResource SmallPanel}">
+                            <StackPanel>
+                                <TextBlock Text="REDE" Style="{StaticResource Overline}" Foreground="#FFCA86"/>
+                                <TextBlock x:Name="NetTitle" Style="{StaticResource BodyCopy}" Margin="0,4,0,7"/>
+                                <TextBlock Text="↓   Download" Style="{StaticResource BodyCopy}"/>
+                                <TextBlock x:Name="InRate" Style="{StaticResource Reading}" FontSize="20"/>
+                                <TextBlock Text="↑   Upload" Style="{StaticResource BodyCopy}"/>
+                                <TextBlock x:Name="OutRate" Style="{StaticResource Reading}" FontSize="20"/>
+                            </StackPanel>
+                        </Border>
+                    </UniformGrid>
+                    <DockPanel Margin="0,5,0,9">
+                        <TextBlock x:Name="ProcessCount" DockPanel.Dock="Right" Style="{StaticResource BodyCopy}" VerticalAlignment="Center"/>
+                        <TextBlock Text="Maior consumo" Style="{StaticResource SectionTitle}"/>
+                    </DockPanel>
+                    <UniformGrid Columns="2" Margin="-5,0,-5,0">
+                        <Border Style="{StaticResource SmallPanel}">
+                            <StackPanel>
+                                <TextBlock Text="POR CPU" Style="{StaticResource Overline}" Foreground="#A5D6FF"/>
+                                <TextBlock x:Name="ProcessNote" Text="Aguardando leituras" Style="{StaticResource BodyCopy}" Margin="0,8,0,0"/>
+                                <ItemsControl x:Name="CpuLeaders" ItemTemplate="{StaticResource AppRow}"/>
+                            </StackPanel>
+                        </Border>
+                        <Border Style="{StaticResource SmallPanel}">
+                            <StackPanel>
+                                <TextBlock Text="POR MEMÓRIA" Style="{StaticResource Overline}"/>
+                                <ItemsControl x:Name="RamLeaders" ItemTemplate="{StaticResource AppRow}"/>
+                            </StackPanel>
+                        </Border>
+                    </UniformGrid>
+                    <TextBlock Text="Armazenamento" Style="{StaticResource SectionTitle}" Margin="0,5,0,9"/>
+                    <Border Style="{StaticResource Panel}">
+                        <StackPanel>
+                            <UniformGrid Columns="2">
+                                <StackPanel><TextBlock Text="Leitura total" Style="{StaticResource BodyCopy}"/><TextBlock x:Name="DiskIn" Style="{StaticResource Reading}" FontSize="20"/></StackPanel>
+                                <StackPanel><TextBlock Text="Gravação total" Style="{StaticResource BodyCopy}"/><TextBlock x:Name="DiskOut" Style="{StaticResource Reading}" FontSize="20"/></StackPanel>
+                            </UniformGrid>
+                            <TextBlock x:Name="DiskFallback" Text="Unidades indisponíveis" Style="{StaticResource BodyCopy}"/>
+                            <ItemsControl x:Name="Drives">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <StackPanel Margin="0,12,0,0">
+                                            <DockPanel>
+                                                <TextBlock Text="{Binding Volume}" Style="{StaticResource InfoValue}" Margin="0,0,12,0"/>
+                                                <TextBlock Text="{Binding Space}" Style="{StaticResource BodyCopy}"/>
+                                            </DockPanel>
+                                            <ProgressBar Value="{Binding Load, Mode=OneWay}" Maximum="100" Height="5" Foreground="{StaticResource Accent}" Background="{StaticResource Line}" BorderThickness="0" Margin="0,7,0,0"/>
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
+            <ScrollViewer x:Name="HomePanel" Grid.Column="1" VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Disabled">
                 <StackPanel MaxWidth="1050" Margin="30,28,30,16">
                     <DockPanel Margin="0,0,0,19">
                         <Border DockPanel.Dock="Right" CornerRadius="12" Background="{StaticResource Field}"
@@ -70,10 +205,6 @@
                     </Border>
                     <Border Style="{StaticResource Panel}" Background="{StaticResource GlassHero}" Padding="0" Margin="0,0,0,16">
                         <Grid ClipToBounds="True">
-                            <Path Data="M0,80 L38,80 52,59 71,108 89,49 104,80 167,80"
-                                  Stroke="{StaticResource Accent}" StrokeThickness="2" Opacity=".15" Height="65" Width="168"
-                                  Stretch="Uniform" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,16,12,0"
-                                  IsHitTestVisible="False"/>
                             <StackPanel Margin="22,17,22,14">
                                 <Grid>
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/></Grid.ColumnDefinitions>
@@ -82,13 +213,21 @@
                                         <TextBlock Text="&#xE7F4;" FontFamily="Segoe MDL2 Assets" Foreground="{StaticResource Accent}"
                                                    FontSize="23" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                     </Border>
-                                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,12,0">
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,144,0">
                                         <TextBlock Text="ESTE COMPUTADOR" Style="{StaticResource Overline}"/>
                                         <TextBlock x:Name="ComputerNameLabel" Text="Este computador" FontSize="28" FontWeight="SemiBold"
                                                    TextTrimming="CharacterEllipsis"/>
                                         <TextBlock x:Name="ComputerDetailsLabel" Style="{StaticResource BodyCopy}"/>
                                     </StackPanel>
+                                    <StackPanel Grid.Column="1" Width="133" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                        <TextBlock Text="CPU   /   60 s" Style="{StaticResource Overline}" HorizontalAlignment="Right" Foreground="#A5D6FF"/>
+                                        <local:UsageGraph x:Name="HomeGraph" Height="42" Stroke="#A5D6FF"/>
+                                    </StackPanel>
                                 </Grid>
+                                <DockPanel Margin="0,14,0,0">
+                                    <Button DockPanel.Dock="Right" Content="Diagnóstico  →" Click="Diagnostics_Click" Style="{StaticResource Primary}" Margin="8,0,0,0"/>
+                                    <TextBlock x:Name="HomeHealth" Style="{StaticResource InfoValue}" VerticalAlignment="Center"/>
+                                </DockPanel>
                                 <Border Style="{StaticResource Divider}" Margin="0,13,0,9"/>
                                 <DockPanel>
                                     <TextBlock x:Name="PerformanceStatus" DockPanel.Dock="Right" Text="Lendo o estado do PC…"
@@ -269,7 +408,7 @@
                     <ContentControl x:Name="HouseSurface" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"/>
                 </Grid>
             </Border>
-            <ScrollViewer x:Name="DevicesPanel" Grid.Column="1" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+            <ScrollViewer x:Name="DevicesPanel" Grid.Column="1" Visibility="Collapsed" VerticalScrollBarVisibility="Hidden">
                 <StackPanel Margin="30,25,30,25" MaxWidth="1080">
                     <DockPanel Margin="0,0,0,12">
                         <Button Content="Atualizar status" DockPanel.Dock="Right" Click="DevicesRefresh_Click" Margin="12,0,0,0"/>
@@ -310,7 +449,7 @@
                 </StackPanel>
             </ScrollViewer>
 
-            <ScrollViewer x:Name="MobilePanel" Grid.Column="1" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+            <ScrollViewer x:Name="MobilePanel" Grid.Column="1" Visibility="Collapsed" VerticalScrollBarVisibility="Hidden">
                 <StackPanel Margin="30,25,30,25" MaxWidth="920">
                     <TextBlock Text="Celular" Style="{StaticResource PageTitle}"/>
                     <UniformGrid Columns="2" Margin="0,14,0,16" HorizontalAlignment="Left">
@@ -391,7 +530,7 @@
                         <Border Style="{StaticResource Panel}" Padding="22">
                             <StackPanel>
                             <TextBlock Text="Controlar PC pelo Android" Style="{StaticResource SectionTitle}"/>
-                            <TextBlock Text="Pareie pelo QR Code para ver a tela do PC e usar os controles liberados na rede local."
+                            <TextBlock Text="O celular pareado pode consultar o diagnóstico, incluindo os nomes dos processos de maior consumo, na rede local."
                                        Style="{StaticResource BodyCopy}" Margin="0,6,0,0"/>
                             <TextBlock x:Name="MobileNetworkLabel" Text="Endereço do PC na rede do celular" Style="{StaticResource BodyCopy}" Margin="0,13,0,5"/>
                             <ComboBox x:Name="MobileNetwork" HorizontalAlignment="Left" MinWidth="190"
@@ -483,7 +622,7 @@
                 </Grid>
             </Grid>
 
-            <ScrollViewer x:Name="EnergyPanel" Grid.Column="1" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+            <ScrollViewer x:Name="EnergyPanel" Grid.Column="1" Visibility="Collapsed" VerticalScrollBarVisibility="Hidden">
                 <StackPanel Margin="30,26,30,22" MaxWidth="990">
                     <TextBlock Text="Energia" Style="{StaticResource PageTitle}"/>
                     <TextBlock Text="Programe o desligamento deste computador." Style="{StaticResource BodyCopy}" Margin="0,5,0,17"/>
@@ -572,7 +711,7 @@
             <local:CleanupView x:Name="CleanupPanel" Grid.Column="1" Visibility="Collapsed"/>
             <local:FolderNamesView x:Name="NamesPanel" Grid.Column="1" Visibility="Collapsed"/>
 
-            <ScrollViewer x:Name="PlanPanel" Grid.Column="1" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+            <ScrollViewer x:Name="PlanPanel" Grid.Column="1" Visibility="Collapsed" VerticalScrollBarVisibility="Hidden">
                 <StackPanel Margin="30,27,30,26" MaxWidth="940">
                     <TextBlock Text="Assinaturas" Style="{StaticResource PageTitle}"/>
                     <TextBlock Text="Acompanhe a data de renovação de cada conta do ChatGPT." Style="{StaticResource BodyCopy}" Margin="0,6,0,16"/>
@@ -610,7 +749,7 @@
                     <StackPanel x:Name="PlanRows"/>
                 </StackPanel>
             </ScrollViewer>
-            <ScrollViewer x:Name="SettingsPanel" Grid.Column="1" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+            <ScrollViewer x:Name="SettingsPanel" Grid.Column="1" Visibility="Collapsed" VerticalScrollBarVisibility="Hidden">
                 <StackPanel Margin="30,25,30,25" MaxWidth="1080">
                     <TextBlock Text="Preferências" Style="{StaticResource PageTitle}"/>
                     <Border Style="{StaticResource Panel}" Margin="0,18,0,0">
@@ -638,7 +777,7 @@
                     </Border>
                 </StackPanel>
             </ScrollViewer>
-            <ScrollViewer x:Name="UpdatesPanel" Grid.Column="1" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+            <ScrollViewer x:Name="UpdatesPanel" Grid.Column="1" Visibility="Collapsed" VerticalScrollBarVisibility="Hidden">
                 <StackPanel Margin="30,26,30,26" MaxWidth="1080">
                     <TextBlock Text="Atualizações" Style="{StaticResource PageTitle}"/>
                     <TextBlock Text="O Artho AI consulta o GitHub ao abrir. Você escolhe quando baixar e instalar." Style="{StaticResource BodyCopy}" Margin="0,6,0,19"/>

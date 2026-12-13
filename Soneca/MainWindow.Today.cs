@@ -95,6 +95,8 @@ public partial class MainWindow
         };
         PersonalShortcut[] shortcuts =
         [
+            new("Diagnóstico do PC", "cpu gpu ram desempenho disco rede processos", () => Navigate(9)),
+            new("Limpeza", "limpar liberar espaço temporários", () => Navigate(1)),
             new("Abrir maquete", "minha casa 3d editor", () => House_Click(this, new RoutedEventArgs())),
             new("Ver assinaturas", "contas chatgpt renovação lembretes", () => Plans_Click(this, new RoutedEventArgs())),
             new("Programar desligamento", "energia agendar desligar pc", () => { Navigate(0); TimeInput.Focus(); TimeInput.SelectAll(); })

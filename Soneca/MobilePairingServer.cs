@@ -115,18 +115,28 @@ internal sealed class MobilePairingServer(WebApplication app, X509Certificate2 c
                     return Results.Json(new { revoked = true });
                 }
             });
-            app.MapGet("/v1/status", (HttpContext context) =>
+            app.MapGet("/v1/status", async (HttpContext context) =>
             {
                 bool paired = Authorized(context);
                 if (!paired && !Authorized(context, allowInvitation: true)) return Results.Unauthorized();
                 context.Response.Headers.CacheControl = "no-store";
-                var pc = LocalComputerAgent.Read();
+                Diagnostics? sample = null;
+                if (paired && context.Request.Headers["X-Artho-Diagnostics"] == "1")
+                {
+                    try
+                    {
+                        sample = await LiveDiagnostics.Shared.ReadAsync().WaitAsync(TimeSpan.FromMilliseconds(1100));
+                    }
+                    catch (Exception ex) { System.Diagnostics.Debug.WriteLine(ex.Message); }
+                    if (!Authorized(context)) return Results.Unauthorized();
+                }
+                var pc = sample?.Pc.Computer ?? LocalComputerAgent.Read();
                 var wake = paired ? WakeProfile(adapter) : null;
                 return Results.Json(new
                 {
                     pc.Name, pc.WindowsVersion, pc.ProcessorCount, pc.MemoryInUseGb, pc.TotalMemoryGb,
                     UptimeHours = Math.Floor(pc.Uptime.TotalHours), pc.NetworkAvailable,
-                    wake
+                    wake, diagnostics = sample?.ForMobile()
                 });
             });
             app.MapGet("/v1/house", (HttpContext context) =>

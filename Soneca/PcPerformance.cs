@@ -8,7 +8,7 @@ using Microsoft.Win32;
 namespace Soneca;
 
 internal sealed record PcPerformance(LocalComputerSnapshot Computer, string? ProcessorName, double? ProcessorLoad,
-    int ProcessorGroups, DiskUsage? Disk, string Network, NetworkRate? Traffic);
+    int ProcessorGroups, DiskUsage? Disk, string Network, NetworkRate? Traffic, DiskUsage[]? Volumes = null);
 
 internal sealed record DiskUsage(string Volume, long Total, long Free)
 {
@@ -45,7 +45,7 @@ internal sealed class PcPerformanceSampler
     private NetworkCounters? lastNetwork;
     private long lastSample;
     private long lastDiskSample;
-    private DiskUsage? disk;
+    private DiskUsage[] disks = [];
 
     public PcPerformance Read()
     {
@@ -58,15 +58,15 @@ internal sealed class PcPerformanceSampler
         double? usage = consecutive && lastCpu is { } before ? cpu?.UsageSince(before) : null;
         NetworkRate? rates = consecutive && lastNetwork is { } previousTraffic
             ? traffic?.RateSince(previousTraffic, seconds) : null;
-        if (lastDiskSample == 0 || Stopwatch.GetElapsedTime(lastDiskSample, now) >= TimeSpan.FromSeconds(30))
+        if (lastDiskSample == 0 || Stopwatch.GetElapsedTime(lastDiskSample, now) >= TimeSpan.FromSeconds(4))
         {
-            disk = ReadSystemDisk();
+            disks = ReadDrives();
             lastDiskSample = now;
         }
         lastCpu = cpu;
         lastNetwork = traffic;
         lastSample = now;
-        return new(computer, ProcessorName.Value, usage, ProcessorGroups.Value, disk, network, rates);
+        return new(computer, ProcessorName.Value, usage, ProcessorGroups.Value, disks.FirstOrDefault(d => d.Volume.Equals(Path.GetPathRoot(Environment.SystemDirectory)!.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase)), network, rates, disks);
     }
 
     private static (string Label, NetworkCounters? Traffic) ReadNetwork()
@@ -89,11 +89,20 @@ internal sealed class PcPerformanceSampler
         catch (NetworkInformationException) { return ("Tráfego indisponível", null); }
     }
 
-    private static DiskUsage? ReadSystemDisk()
+    private static DiskUsage[] ReadDrives()
     {
         try
         {
-            var drive = new DriveInfo(Path.GetPathRoot(Environment.SystemDirectory)!);
+            return DriveInfo.GetDrives().Select(ReadDisk).OfType<DiskUsage>().ToArray();
+        }
+        catch (IOException) { return []; }
+    }
+
+    private static DiskUsage? ReadDisk(DriveInfo drive)
+    {
+        try
+        {
+            if (drive.DriveType != DriveType.Fixed || !drive.IsReady) return null;
             long total = drive.TotalSize;
             long free = drive.TotalFreeSpace;
             return total > 0 && free >= 0 && free <= total ? new(drive.Name.TrimEnd('\\'), total, free) : null;

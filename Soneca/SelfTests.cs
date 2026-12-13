@@ -81,6 +81,12 @@ public static class SelfTests
             Assert(networkAfter.RateSince(networkBefore, 2) == new NetworkRate(2000, 1000));
             Assert(networkBefore.RateSince(networkAfter, 2) is null);
             Assert(networkAfter.RateSince(networkBefore with { InterfaceId = "outra" }, 2) is null);
+            Assert(LiveDiagnostics.CpuShare(5, 1, 2, 4) == 50);
+            Assert(LiveDiagnostics.CpuShare(1, 5, 2, 4) is null);
+            Assert(LiveDiagnostics.CpuShare(5, 1, 11, 4) is null);
+            var sample = new PcPerformance(new("PC", "Windows", 4, 9, 10, TimeSpan.Zero, true), "CPU", 95, 1, null, "LAN", null);
+            Assert(LiveDiagnostics.Warnings(sample, [new("C:", 100, 3)]).Length == 3);
+            Assert(LiveDiagnostics.Warnings(sample with { ProcessorLoad = null, Computer = sample.Computer with { MemoryInUseGb = 2 } }, []).Length == 0);
             count += CleanerTests.Run();
             count += FolderNamesTests.Run();
             File.WriteAllText(Path.Combine(AppContext.BaseDirectory, "self-test-result.txt"), $"PASS: {count} checks; harmless scheduled task created and removed; no shutdown executed.");

@@ -69,10 +69,10 @@
     </UserControl.Resources>
     <Grid>
         <Grid.RowDefinitions><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-        <ScrollViewer Grid.Row="0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <ScrollViewer Grid.Row="0" VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Disabled">
             <StackPanel Margin="30,26,30,12" MaxWidth="990">
                 <TextBlock Text="Limpeza" Style="{StaticResource PageTitle}"/>
-                <TextBlock Text="Analise o espaço recuperável e confira os arquivos antes de remover." Style="{StaticResource BodyCopy}" Margin="0,5,0,17"/>
+                <TextBlock Text="Escolha as categorias e revise os arquivos por tamanho antes de limpar." Style="{StaticResource BodyCopy}" Margin="0,5,0,17"/>
                 <Border Style="{StaticResource Panel}" Background="{StaticResource GlassHero}" Padding="18,15">
                     <StackPanel>
                         <Grid>
@@ -95,7 +95,10 @@
                     </StackPanel>
                 </Border>
 
-                <TextBlock Text="O que analisar" Style="{StaticResource SectionTitle}" Margin="0,17,0,8"/>
+                <DockPanel Margin="0,14,0,8">
+                    <Button x:Name="SafePreset" Content="Só temporários de 7 dias ou mais" DockPanel.Dock="Right" Click="Safe_Click" Style="{StaticResource QuietAction}"/>
+                    <TextBlock Text="Categorias" Style="{StaticResource SectionTitle}" VerticalAlignment="Center"/>
+                </DockPanel>
                 <UniformGrid Columns="2">
                     <Border Style="{StaticResource CategoryCard}" Margin="0,0,5,10" Tag="{Binding IsChecked, ElementName=TempCheck}">
                         <StackPanel>
@@ -163,19 +166,34 @@
                         </Style>
                     </TextBlock.Style>
                 </TextBlock>
-                <Expander x:Name="Preview" Header="Ver até 15 maiores arquivos da prévia"
+                <Expander x:Name="Preview" Header="Revisar arquivos" IsExpanded="True"
                           Foreground="{StaticResource Ink}" Visibility="Collapsed" Margin="0,12,0,0">
-                    <Border Style="{StaticResource Panel}" Margin="0,7,0,0" Padding="11,6">
-                        <ItemsControl x:Name="PreviewList">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <DockPanel Margin="0,5,0,6">
-                                        <TextBlock DockPanel.Dock="Right" Text="{Binding Size}" Style="{StaticResource InfoValue}" Margin="10,0,0,0"/>
-                                        <TextBlock Text="{Binding Name}" ToolTip="{Binding Name}" TextTrimming="CharacterEllipsis"/>
-                                    </DockPanel>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
+                    <Border Style="{StaticResource Panel}" Margin="0,7,0,0" Padding="14">
+                        <StackPanel>
+                            <TextBlock Text="Só os arquivos marcados serão removidos. A Lixeira é controlada à parte." Style="{StaticResource BodyCopy}"/>
+                            <DockPanel Margin="0,10,0,6">
+                                <Button DockPanel.Dock="Right" Content="Desmarcar" x:Name="ExcludeFiles" Click="Exclude_Click" Margin="6,0,0,0" ToolTip="Desmarcar os arquivos filtrados"/>
+                                <Button DockPanel.Dock="Right" Content="Marcar" x:Name="IncludeFiles" Click="Include_Click" Margin="6,0,0,0" ToolTip="Marcar os arquivos filtrados"/>
+                                <TextBox x:Name="FileSearch" TextChanged="Filter_Changed" ToolTip="Filtrar por nome, pasta ou categoria" AutomationProperties.Name="Filtrar arquivos"/>
+                            </DockPanel>
+                            <TextBlock Text="Filtre por nome ou pasta. Marcar e desmarcar afetam todos os resultados do filtro." Style="{StaticResource BodyCopy}" FontSize="12"/>
+                            <ItemsControl x:Name="PreviewList" Margin="0,8,0,8">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <DockPanel Margin="0,4">
+                                            <TextBlock DockPanel.Dock="Right" Text="{Binding Size}" Style="{StaticResource InfoValue}" Margin="10,0,0,0" VerticalAlignment="Center"/>
+                                            <CheckBox DockPanel.Dock="Left" IsChecked="{Binding Selected, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Click="File_Click" AutomationProperties.Name="{Binding Name}" Margin="0,0,6,0"/>
+                                            <TextBlock Text="{Binding Name}" ToolTip="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                        </DockPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <DockPanel>
+                                <Button x:Name="NextFiles" DockPanel.Dock="Right" Content="Próxima" Click="Next_Click" Margin="6,0,0,0"/>
+                                <Button x:Name="PreviousFiles" DockPanel.Dock="Right" Content="Anterior" Click="Previous_Click"/>
+                                <TextBlock x:Name="PageInfo" Style="{StaticResource BodyCopy}" VerticalAlignment="Center"/>
+                            </DockPanel>
+                        </StackPanel>
                     </Border>
                 </Expander>
             </StackPanel>
@@ -183,6 +201,7 @@
         <Border Grid.Row="1" Style="{StaticResource Panel}" Background="#F3111C25" Padding="14,9" CornerRadius="13"
                 MaxWidth="990" Margin="30,3,30,12">
             <WrapPanel HorizontalAlignment="Right">
+                <TextBlock x:Name="SelectedSize" Style="{StaticResource InfoValue}" Foreground="{StaticResource Accent}" VerticalAlignment="Center" Margin="0,0,14,0"/>
                 <Button x:Name="CancelButton" Content="Interromper" Click="Cancel_Click" Visibility="Collapsed" Margin="0,0,8,0"/>
                 <Button x:Name="AnalyzeButton" Content="Analisar" Click="Analyze_Click" Margin="0,0,8,0" MinWidth="93">
                     <Button.Style>
